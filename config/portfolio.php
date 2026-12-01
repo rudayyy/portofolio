@@ -196,7 +196,7 @@ return [
             'desc'    => 'Website yang sedang kamu lihat ini. Ringan, tanpa database server, dan dirilis lewat GitHub ke Vercel.',
             'tags'    => ['Laravel', 'Blade', 'CSS', 'JavaScript'],
             'year'    => '2026',
-            'link'  => 'https://portofolio-eight-eta-64.vercel.app', // ganti ke domain .com kalau sudah dipasang
+            'link'  => 'https://rudayy.vercel.app', // ganti ke domain .com kalau sudah dipasang
             'image' => 'images/projects/portfolio-website.webp',
         ],
     ],
