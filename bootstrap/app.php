@@ -11,7 +11,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Di Vercel, Laravel berada di balik proxy HTTPS. Percayai header X-Forwarded-*
+        // supaya asset()/route() menghasilkan https:// (mencegah "Mixed Content").
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
