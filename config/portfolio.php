@@ -189,12 +189,12 @@ return [
             'image' => 'images/projects/website-desa-kertawangun.webp',
         ],
         [
-            'title'   => 'Portfolio Website',
+            'title'   => 'Portofolio Pribadi',
             'context' => 'Personal',
             'cat'     => 'web',
             'icon'    => '',
-            'desc'    => 'Website yang sedang kamu lihat ini. Ringan, tanpa database server, dan dirilis lewat GitHub ke Vercel.',
-            'tags'    => ['Laravel', 'Blade', 'CSS', 'JavaScript'],
+            'desc'    => 'Dibangun dengan Laravel, Gemini AI, dan Supabase.',
+            'tags'    => ['Laravel', 'Gemini AI', 'Supabase', 'JavaScript'],
             'year'    => '2026',
             'link'  => 'https://rudayy.vercel.app', // ganti ke domain .com kalau sudah dipasang
             'image' => 'images/projects/portfolio-website.webp',

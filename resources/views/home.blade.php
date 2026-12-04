@@ -385,6 +385,11 @@
     .comments .field input, .comments .field textarea { background: #101010; border-color: rgba(255,255,255,.08); border-radius: 10px; transition: border-color .25s, box-shadow .25s, background .25s, transform .25s; }
     .comments .field input:hover, .comments .field textarea:hover { border-color: rgba(255,255,255,.15); }
     .comments .field input:focus, .comments .field textarea:focus { transform: translateY(-1px); border-color: rgba(var(--accent-rgb),.8); box-shadow: 0 0 0 4px rgba(var(--accent-rgb),.1), 0 12px 30px rgba(0,0,0,.27); }
+    .c-ideas { display: flex; flex-wrap: wrap; gap: 7px; }
+    .c-ideas button { padding: 6px 11px; border-radius: 99px; border: 1px solid rgba(255,255,255,.1); background: #161616; color: var(--text); font: 500 12px/1.2 var(--sans); cursor: pointer;
+      transition: border-color .2s, color .2s, background .2s, transform .2s; }
+    .c-ideas button:hover { border-color: rgba(var(--accent-rgb),.55); color: var(--ink); background: rgba(var(--accent-rgb),.08); transform: translateY(-1px); }
+    .c-ideas button.on { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb),.12); }
     .c-counter { justify-self: end; margin-top: -2px; font: 10px var(--mono); color: #6f6f6f; transition: color .2s; }
     .c-counter.warn { color: var(--accent); }
     .c-submit { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.05); }
@@ -972,7 +977,7 @@
           <span class="kicker">Portfolio</span>
           <h2>Kolom <span>Komentar</span></h2>
           <div class="bar"></div>
-          <p>Tinggalkan komentar, pertanyaan, atau saran untuk portofolio ini.</p>
+          <p>Mampir sebentar? Tinggalkan kesan, pertanyaan, atau saran. Setiap komentar saya baca.</p>
         </div>
 
         <div class="card comments reveal">
@@ -986,7 +991,15 @@
             </div>
             <div class="fields">
               <div class="field full"><label for="c-name">Nama</label><input id="c-name" name="name" required minlength="2" maxlength="40" placeholder="Nama kamu"></div>
-              <div class="field full"><label for="c-msg">Komentar</label><textarea id="c-msg" name="message" required minlength="2" maxlength="500" placeholder="Tuliskan komentar kamu..."></textarea>
+              <div class="field full"><label for="c-msg">Komentar</label>
+                {{-- ide komentar: sekali klik mengisi kalimat pembuka, supaya pengunjung tidak bingung mulai dari mana --}}
+                <div class="c-ideas" id="cIdeas" aria-label="Ide komentar">
+                  <button type="button" data-start="Kesan pertama saya: ">👀 Kesan pertama</button>
+                  <button type="button" data-start="Proyek favorit saya adalah ">⭐ Proyek favorit</button>
+                  <button type="button" data-start="Saran saya: ">💡 Saran</button>
+                  <button type="button" data-start="Halo Rudi, saya tertarik untuk ">🤝 Ajak kolaborasi</button>
+                </div>
+                <textarea id="c-msg" name="message" required minlength="2" maxlength="500" placeholder="Tulis kesan atau pertanyaanmu…"></textarea>
                 <span class="c-counter" id="cCounter" aria-hidden="true">0/500</span></div>
               <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
             </div>
@@ -1373,7 +1386,23 @@
     new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { list.classList.add('seen'); o.disconnect(); } }), { threshold: .15 }).observe(list);
 
     // penghitung karakter komentar
-    const ta = $('#c-msg'), counter = $('#cCounter');
+    const ta = $('#c-msg'), counter = $('#cCounter'), nameIn = $('#c-name');
+
+    // ide komentar: isi kalimat pembuka lalu taruh kursor di ujungnya
+    $('#cIdeas').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      $$('#cIdeas button').forEach(x => x.classList.toggle('on', x === b));
+      ta.value = b.dataset.start; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); updCounter();
+    });
+
+    // contoh komentar berganti-ganti di kolom isian (berhenti saat pengunjung mulai mengetik)
+    const examples = ['Tulis kesan atau pertanyaanmu…', 'Contoh: Desainnya rapi, suka animasinya!', 'Contoh: Proyek Pelacak SPJ keren, pakai Livewire ya?',
+      'Contoh: Semangat terus kuliahnya, Rudi!', 'Contoh: Boleh tanya soal Laravel?'];
+    let ex = 0;
+    setInterval(() => { if (!ta.value && document.activeElement !== ta) ta.placeholder = examples[ex = (ex + 1) % examples.length]; }, 3500);
+
+    // nama diingat untuk kunjungan berikutnya (hanya di browser pengunjung)
+    try { const n = localStorage.getItem('cm_name'); if (n) nameIn.value = n; } catch (_) {}
     const updCounter = () => { const n = ta.value.length; counter.textContent = n + '/500'; counter.classList.toggle('warn', n > 450); };
     ta.addEventListener('input', updCounter);
 
@@ -1411,9 +1440,11 @@
           }
           const [row] = await res.json().catch(() => [{}]);
           try { localStorage.setItem('cm_last', Date.now()); } catch (_) {}
-          cForm.reset(); updCounter();
+          try { localStorage.setItem('cm_name', payload.name); } catch (_) {}
+          cForm.reset(); nameIn.value = payload.name; updCounter();
+          $$('#cIdeas button').forEach(x => x.classList.remove('on'));
           label.textContent = 'Terkirim ✓';
-          msg.className = 'c-msg ok'; msg.textContent = 'Terima kasih! Komentar kamu sudah tampil.';
+          msg.className = 'c-msg ok'; msg.textContent = `Makasih, ${payload.name.split(/\s+/)[0]}! Komentarmu sudah tampil.`;
           await load(row && row.id);
           list.scrollTo({ top: 0, behavior: 'smooth' });
           setTimeout(() => { label.textContent = 'Kirim Komentar'; }, 2200);
