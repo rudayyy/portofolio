@@ -994,10 +994,10 @@
               <div class="field full"><label for="c-msg">Komentar</label>
                 {{-- ide komentar: sekali klik mengisi kalimat pembuka, supaya pengunjung tidak bingung mulai dari mana --}}
                 <div class="c-ideas" id="cIdeas" aria-label="Ide komentar">
-                  <button type="button" data-start="Kesan pertama saya: ">👀 Kesan pertama</button>
-                  <button type="button" data-start="Proyek favorit saya adalah ">⭐ Proyek favorit</button>
-                  <button type="button" data-start="Saran saya: ">💡 Saran</button>
-                  <button type="button" data-start="Halo Rudi, saya tertarik untuk ">🤝 Ajak kolaborasi</button>
+                  <button type="button" data-start="Kesan pertama saya: ">Kesan pertama</button>
+                  <button type="button" data-start="Proyek favorit saya adalah ">Proyek favorit</button>
+                  <button type="button" data-start="Saran saya: ">Saran</button>
+                  <button type="button" data-start="Halo Rudi, saya tertarik untuk ">Ajak kolaborasi</button>
                 </div>
                 <textarea id="c-msg" name="message" required minlength="2" maxlength="500" placeholder="Tulis kesan atau pertanyaanmu…"></textarea>
                 <span class="c-counter" id="cCounter" aria-hidden="true">0/500</span></div>
