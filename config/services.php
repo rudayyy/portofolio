@@ -40,6 +40,15 @@ return [
     'supabase' => [
         'url' => env('SUPABASE_URL'),
         'anon_key' => env('SUPABASE_ANON_KEY'),
+        // RAHASIA (sb_secret_…): hanya dipakai server untuk menulis balasan admin.
+        // Jangan pernah dikirim ke browser atau di-commit.
+        'secret_key' => env('SUPABASE_SECRET_KEY'),
+    ],
+
+    // Halaman /admin/komentar. Yang disimpan hanya hash bcrypt, bukan password-nya.
+    'admin' => [
+        'name' => env('ADMIN_NAME', 'Rudianto'),
+        'password_hash' => env('ADMIN_PASSWORD_HASH'),
     ],
 
     // Asisten AI "Rudayy AI". Key RAHASIA: hanya di .env / Environment Variables Vercel,

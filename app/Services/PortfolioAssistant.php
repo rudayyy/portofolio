@@ -38,10 +38,22 @@ class PortfolioAssistant
         }
         $contents[] = ['role' => 'user', 'parts' => [['text' => $message]]];
 
+        return $this->generate($this->systemPrompt(), $contents);
+    }
+
+    /**
+     * Panggilan Gemini yang dipakai bersama (chat & pembalas komentar):
+     * coba ulang saat server Google sibuk, lalu pindah ke model cadangan.
+     *
+     * @param  array<int, array>  $contents  format "contents" Gemini
+     * @param  array<string, mixed>  $config  tambahan generationConfig (mis. responseMimeType)
+     */
+    public function generate(string $system, array $contents, array $config = []): string
+    {
         $body = [
-            'system_instruction' => ['parts' => [['text' => $this->systemPrompt()]]],
+            'system_instruction' => ['parts' => [['text' => $system]]],
             'contents' => $contents,
-            'generationConfig' => [
+            'generationConfig' => $config + [
                 'temperature' => 0.5,
                 // cukup besar karena model "thinking" ikut memakai jatah token ini
                 'maxOutputTokens' => 2048,

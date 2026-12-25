@@ -443,6 +443,13 @@
     .c-empty-ico { position: relative; width: 58px; height: 58px; margin-bottom: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; color: var(--accent);
       border: 1px solid rgba(var(--accent-rgb),.25); background: rgba(var(--accent-rgb),.06); box-shadow: 0 0 45px rgba(var(--accent-rgb),.1); }
     .c-empty-ico::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid rgba(var(--accent-rgb),.4); animation: signal 2.4s ease-out infinite; }
+    /* balasan menempel menjorok di bawah komentar yang dibalas */
+    .cm-replies { list-style: none; display: grid; gap: 8px; margin-top: 10px; }
+    .cm.reply { padding: 10px 11px; gap: 9px; border-radius: 12px; background: #191919; box-shadow: none; border-color: rgba(var(--accent-rgb),.22); }
+    .cm.reply::before { top: 10px; height: 24px; }
+    .cm.reply:hover { transform: none; }
+    .cm.reply .avatar { width: 28px; height: 28px; font-size: 9px; }
+    .cm.reply p { font-size: 13px; }
     .c-empty[hidden] { display: none; }
     .c-empty b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 6px; }
     @media (max-width: 860px) { .comments { grid-template-columns: 1fr; } .c-list-wrap { border-left: 0; border-top: 1px solid rgba(255,255,255,.06); min-height: 380px; } }
@@ -1348,16 +1355,33 @@
       if (n > shown && !firstRender) pills.forEach(p => { p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); });
       shown = n;
     }
-    function render(rows, freshId) {
+    // freshId = komentar yang baru dikirim; freshParent = komentar yang baru saja mendapat balasan
+    function render(rows, freshId, freshParent) {
       list.replaceChildren();
-      setCount(rows.length);
-      empty.hidden = rows.length > 0;
-      if (!rows.length) setEmpty('Belum ada komentar', 'Jadilah yang pertama menulis komentar.');
-      rows.forEach((r, i) => {
+      const replies = {};
+      rows.filter(r => r.reply_to).forEach(r => (replies[r.reply_to] ||= []).push(r));
+      Object.values(replies).forEach(a => a.sort((x, y) => new Date(x.created_at) - new Date(y.created_at)));
+      // komentar admin tingkat atas tetap disematkan paling atas, sisanya terbaru dulu
+      const tops = rows.filter(r => !r.reply_to).sort((x, y) => (y.is_admin - x.is_admin) || (new Date(y.created_at) - new Date(x.created_at)));
+      setCount(tops.length);
+      empty.hidden = tops.length > 0;
+      if (!tops.length) setEmpty('Belum ada komentar', 'Jadilah yang pertama menulis komentar.');
+      tops.forEach((r, i) => {
+        const li = item(r, 'cm' + (r.is_admin ? ' admin' : '') + (r.id === freshId ? ' fresh' : firstRender ? ' enter' : ''));
+        li.style.setProperty('--i', Math.min(i, 8));
+        if (replies[r.id]) {
+          const ul = document.createElement('ul'); ul.className = 'cm-replies';
+          replies[r.id].forEach(x => ul.append(item(x, 'cm reply' + (x.is_admin ? ' admin' : '') + (r.id === freshParent ? ' fresh' : ''))));
+          li.querySelector('.cm-body').append(ul);
+        }
+        list.append(li);
+      });
+      firstRender = false;
+    }
+    function item(r, cls) {
         // semua teks dimasukkan lewat textContent (aman dari XSS)
         const li = document.createElement('li');
-        li.className = 'cm' + (r.is_admin ? ' admin' : '') + (r.id === freshId ? ' fresh' : firstRender ? ' enter' : '');
-        li.style.setProperty('--i', Math.min(i, 8));
+        li.className = cls;
         const av = document.createElement('span');
         av.className = 'avatar';
         av.textContent = initials(r.name);
@@ -1378,9 +1402,7 @@
         const p = document.createElement('p'); p.textContent = r.message;
         body.append(top, p);
         li.append(av, body);
-        list.append(li);
-      });
-      firstRender = false;
+        return li;
     }
     // komentar muncul bergiliran ketika daftar mulai terlihat di layar
     new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { list.classList.add('seen'); o.disconnect(); } }), { threshold: .15 }).observe(list);
@@ -1409,14 +1431,27 @@
     // Key lama (anon, berbentuk JWT "eyJ…") boleh dikirim sebagai Bearer; key baru
     // ("sb_publishable_…") cukup lewat header apikey.
     const headers = SB ? { apikey: SB.key, 'Content-Type': 'application/json', ...(SB.key.startsWith('eyJ') ? { Authorization: 'Bearer ' + SB.key } : {}) } : null;
-    async function load(freshId) {
+    async function load(freshId, freshParent) {
       try {
-        const res = await fetch(`${SB.url}/rest/v1/comments?select=id,name,message,is_admin,created_at&order=is_admin.desc,created_at.desc&limit=100`, { headers });
+        const q = cols => fetch(`${SB.url}/rest/v1/comments?select=${cols}&order=created_at.desc&limit=300`, { headers });
+        let res = await q('id,name,message,is_admin,created_at,reply_to');
+        // kolom reply_to belum ada (replies.sql belum dijalankan) → tetap tampil tanpa balasan
+        if (res.status === 400) res = await q('id,name,message,is_admin,created_at');
         if (!res.ok) throw new Error(res.status);
-        render(await res.json(), freshId);
+        render(await res.json(), freshId, freshParent);
       } catch (err) {
         setEmpty('Gagal memuat komentar', 'Coba muat ulang halaman beberapa saat lagi.');
       }
+    }
+    // minta server menilai komentar baru; komentar ringan langsung dibalas dan ditampilkan
+    async function requestReply(id) {
+      try {
+        const res = await fetch(`${@json(url('/komentar'))}/${id}/proses`, {
+          method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.status === 'replied') await load(null, id);
+      } catch (_) { /* gagal diam-diam: komentar tetap tampil, admin bisa memproses ulang */ }
     }
     const getLast = () => { try { return +localStorage.getItem('cm_last') || 0; } catch (_) { return 0; } };
     if (SB) {
@@ -1447,6 +1482,7 @@
           msg.className = 'c-msg ok'; msg.textContent = `Makasih, ${payload.name.split(/\s+/)[0]}! Komentarmu sudah tampil.`;
           await load(row && row.id);
           list.scrollTo({ top: 0, behavior: 'smooth' });
+          if (row && row.id) requestReply(row.id);
           setTimeout(() => { label.textContent = 'Kirim Komentar'; }, 2200);
         } catch (err) {
           label.textContent = 'Kirim Komentar';
