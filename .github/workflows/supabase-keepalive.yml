@@ -1,0 +1,42 @@
+# Supabase versi gratis menjeda project yang tidak menerima permintaan ±7 hari.
+# Workflow ini mengirim satu permintaan BACA kecil ke tabel komentar dua kali seminggu
+# (Senin & Kamis) supaya project tetap aktif. Tidak menulis atau mengubah data apa pun.
+#
+# Butuh dua Repository variable (GitHub → Settings → Secrets and variables → Actions → Variables).
+# Sengaja variable, bukan secret: URL dan publishable key memang publik (dipakai browser
+# pengunjung untuk memuat komentar), jadi tidak perlu dienkripsi.
+#   SUPABASE_URL       contoh: https://xxxx.supabase.co
+#   SUPABASE_ANON_KEY  publishable key (sb_publishable_...), bukan secret/service_role
+name: Jaga Supabase tetap aktif
+
+on:
+  schedule:
+    - cron: "0 1 * * 1,4"   # Senin & Kamis 01.00 UTC (08.00 WIB)
+  workflow_dispatch:         # bisa dijalankan manual dari tab Actions
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Baca 1 komentar dari Supabase
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Variable SUPABASE_URL / SUPABASE_ANON_KEY belum diisi di Settings → Secrets and variables → Actions → Variables"
+            exit 1
+          fi
+          # Gagal (merah) kalau Supabase tidak menjawab 200 → GitHub mengirim email peringatan.
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            "${SUPABASE_URL%/}/rest/v1/comments?select=id&limit=1")
+          echo "Supabase menjawab HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase tidak aktif (HTTP $code). Buka dashboard Supabase dan klik Restore project."
+            exit 1
+          fi
