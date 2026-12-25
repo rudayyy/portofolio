@@ -155,6 +155,19 @@ class CommentReplyTest extends TestCase
         Http::assertSent(fn (HttpRequest $r) => $r->method() === 'PATCH' && $r['status'] === 'sent');
     }
 
+    /** Server tidak punya izin DELETE di reply_drafts, jadi proses ulang harus menimpa, bukan menghapus. */
+    public function test_proses_ulang_admin_menimpa_status_lama_tanpa_menghapus(): void
+    {
+        $this->fake($this->comment('Semangattt', ['created_at' => now()->subDays(20)->toIso8601String()]),
+            '{"category":"simple","reply":"Makasih Havyd, semangat juga!"}', lockStatus: 409);
+
+        $this->withSession(['is_admin' => true])->post('/admin/komentar/5/proses')
+            ->assertSessionHas('status', 'Dibalas otomatis.');
+
+        $this->assertSame('Makasih Havyd, semangat juga!', $this->postedReply()['message']);
+        Http::assertNotSent(fn (HttpRequest $r) => $r->method() === 'DELETE');
+    }
+
     public function test_tanpa_secret_key_fitur_mati_dengan_tenang(): void
     {
         config(['services.supabase.secret_key' => null]);

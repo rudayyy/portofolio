@@ -35,7 +35,7 @@ class CommentReplier
     /**
      * @return 'replied'|'queued'|'spam'|'skipped'|'error'
      */
-    public function process(int $commentId): string
+    public function process(int $commentId, bool $force = false): string
     {
         $comment = $this->findComment($commentId);
         // hanya komentar pengunjung tingkat atas yang dibalas (bukan balasan, bukan komentar admin)
@@ -43,12 +43,16 @@ class CommentReplier
             return 'skipped';
         }
 
-        // "kunci": baris draf dibuat dulu; kalau sudah ada (409), komentar ini sudah/ sedang diproses
+        // "kunci": baris draf dibuat dulu; kalau sudah ada (409), komentar ini sudah/ sedang diproses.
+        // Proses ulang dari admin ($force) memakai baris yang sudah ada dan menimpanya.
         $lock = $this->db()->post('reply_drafts', ['comment_id' => $commentId, 'category' => 'review', 'status' => 'pending']);
         if ($lock->status() === 409) {
-            return 'skipped';
+            if (! $force) {
+                return 'skipped';
+            }
+        } else {
+            $this->ensureOk($lock);
         }
-        $this->ensureOk($lock);
 
         try {
             ['category' => $category, 'reply' => $reply] = $this->classify($comment['name'], $comment['message']);
@@ -71,12 +75,13 @@ class CommentReplier
         return $category === 'spam' ? 'spam' : 'queued';
     }
 
-    /** Proses ulang (dipanggil admin): hapus status lama lalu nilai lagi. */
+    /**
+     * Proses ulang (dipanggil admin). Sengaja tanpa DELETE: role server hanya punya
+     * izin select/insert/update di reply_drafts, jadi status lama cukup ditimpa.
+     */
     public function retry(int $commentId): string
     {
-        $this->ensureOk($this->db()->delete('reply_drafts?comment_id=eq.'.$commentId));
-
-        return $this->process($commentId);
+        return $this->process($commentId, force: true);
     }
 
     /** Kirim balasan yang sudah disetujui/diedit admin. */
