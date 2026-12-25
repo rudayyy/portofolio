@@ -75,6 +75,12 @@ class CommentReplyTest extends TestCase
 
         $this->postJson('/komentar/5/proses')->assertOk()->assertJson(['status' => 'queued']);
 
+        // AI pembuat draf menerima data portofolio + versi Laravel yang sebenarnya, supaya tidak menebak
+        $laravel = explode('.', app()->version())[0];
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'generativelanguage')
+            && str_contains($r['system_instruction']['parts'][0]['text'], 'Laravel '.$laravel)
+            && str_contains($r['system_instruction']['parts'][0]['text'], 'Pelacak SPJ'));
+
         $this->assertNull($this->postedReply());
         Http::assertSent(fn (HttpRequest $r) => $r->method() === 'PATCH' && $r['category'] === 'review' && $r['draft'] === 'Halo Havyd, nanti aku kabari ya.');
     }

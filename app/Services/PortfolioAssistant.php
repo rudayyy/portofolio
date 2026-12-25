@@ -100,9 +100,10 @@ class PortfolioAssistant
     }
 
     /**
-     * Instruksi + data portofolio. Data pribadi yang tidak perlu (mis. NIM) sengaja tidak dimasukkan.
+     * Data portofolio dalam bentuk teks untuk AI (dipakai chat dan pembuat draf balasan komentar).
+     * Data pribadi yang tidak perlu (mis. NIM) sengaja tidak dimasukkan.
      */
-    public function systemPrompt(): string
+    public function portfolioData(): string
     {
         $p = config('portfolio');
         $profil = collect($p['profil'] ?? [])->pluck('value', 'key');
@@ -163,7 +164,20 @@ class PortfolioAssistant
         }
         $lines[] = '- Formulir "Tulis Pesan" ada di bagian Kontak website ini.';
 
-        $data = implode("\n", $lines);
+        // versi diambil dari aplikasi yang berjalan, supaya tetap benar setelah upgrade
+        $laravel = explode('.', app()->version())[0];
+        $lines[] = '';
+        $lines[] = 'WEBSITE PORTOFOLIO INI: dibuat sendiri oleh Rudianto dengan Laravel '.$laravel.' (PHP '.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION
+            .'), tampilan Blade + CSS + JavaScript tanpa framework frontend, asisten AI Google Gemini, kolom komentar di Supabase, '
+            .'kode di GitHub dan di-hosting di Vercel. Tanpa database server sendiri; data portofolio disimpan di file konfigurasi.';
+
+        return implode("\n", $lines);
+    }
+
+    /** Instruksi + data untuk Rudayy AI (chat). */
+    public function systemPrompt(): string
+    {
+        $data = $this->portfolioData();
 
         return <<<PROMPT
 Kamu adalah "Rudayy AI", asisten di website portofolio milik Rudianto. Tugasmu membantu pengunjung (perekrut, dosen, calon klien, teman) mengenal Rudianto: profil, keahlian, pengalaman, proyek, pendidikan, dan cara menghubunginya.

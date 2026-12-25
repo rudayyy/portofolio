@@ -126,11 +126,17 @@ Tentukan kategori:
 - "review": pertanyaan, permintaan, tawaran atau ajakan kerja sama, kritik atau saran, cerita panjang, atau apa pun yang butuh jawaban spesifik atau kamu ragu.
 - "spam": iklan, promosi, link mencurigakan, kata kasar atau menghina, teks acak.
 
-Tulis balasan sebagai {$owner} sendiri (orang pertama), santai dan sopan seperti mahasiswa Indonesia, 1–2 kalimat, maksimal 25 kata.
+Tulis balasan sebagai {$owner} sendiri (orang pertama), santai dan sopan seperti mahasiswa Indonesia, 1–2 kalimat.
+Untuk "simple" maksimal 25 kata; untuk "review" maksimal 40 kata.
 Sapa nama pengunjung. Tanpa emoji, tanpa tagar, tanpa link. Jangan membuat janji (waktu, harga, bantuan, kerja sama).
+Fakta tentang {$owner}, proyek, dan teknologinya HANYA boleh diambil dari DATA di bawah. Kalau jawabannya tidak ada
+di DATA, jangan menebak: tulis bahwa kamu akan menjawabnya langsung atau ajak menghubungi lewat email.
 Untuk "spam", reply dikosongkan.
 
 Jawab HANYA dengan JSON: {"category": "simple|review|spam", "reply": "..."}
+
+DATA
+{$this->ai->portfolioData()}
 PROMPT;
 
         $text = $this->ai->generate($system, [[
